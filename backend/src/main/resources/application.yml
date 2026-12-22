@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tomato-live
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tomato_live}
+    username: ${DB_USER:tomato}
+    password: ${DB_PASSWORD:tomato}
+    driver-class-name: org.postgresql.Driver
+
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 5000
+
+  flyway:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /docs
+
+app:
+  jwt-secret: ${JWT_SECRET}
+  webhook-secret: ${WEBHOOK_SECRET}
+  eval-enabled: ${EVAL_ENABLED:false}
+  dispatch:
+    queue: tomato.dispatch.queue
+    exchange: tomato.dispatch.exchange
+    routing-key: tomato.dispatch
+
+logging:
+  level:
+    com.tomato.live: INFO
+    org.springframework.data.redis: INFO
+    org.springframework.amqp: INFO

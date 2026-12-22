@@ -1,0 +1,32 @@
+package com.tomato.live.evaluation;
+import com.tomato.live.auth.AuthController;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import java.util.stream.IntStream;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+@RestController @ConditionalOnProperty(name = "app.eval-enabled", havingValue = "true")
+public class EvalController {
+  private final AuthController auth;
+  EvalController(AuthController auth) { this.auth = auth; }
+  record Point(double lat, double lng) {}
+  record Actors(@Min(0) @Max(1000) int riders, @Min(0) @Max(1000) int restaurants, @Min(0) @Max(1000) int customers,
+      @NotNull Point near, @Min(1) int riderCapacity) {}
+
+  @PostMapping("/api/eval/actors") @Transactional
+  public Map<String, Object> actors(@Valid @RequestBody Actors a) {
+    return Map.of("riders", make(a.riders(), "RIDER", a), "restaurants", make(a.restaurants(), "RESTAURANT", a),
+      "customers", make(a.customers(), "CUSTOMER", a));
+  }
+  private List<Map<String, Object>> make(int n, String role, Actors a) {
+    return IntStream.range(0, n).mapToObj(i -> {
+      long id = auth.createUser(role, UUID.randomUUID() + "@eval.local", "!", role);
+      Map<String, Object> out = new LinkedHashMap<>(Map.of("id", id, "token", auth.token(id, role)));
+      if (role.equals("RIDER")) { auth.createRider(id, a.riderCapacity()); out.put("capacity", a.riderCapacity()); }
+      if (role.equals("RESTAURANT")) auth.createRestaurant(id, a.near().lat(), a.near().lng());
+      return out;
+    }).toList();
+  }
+}
