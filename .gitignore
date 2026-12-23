@@ -12,3 +12,5 @@ target/
 
 .DS_Store
 Thumbs.db
+actors.json
+payment-event.json
