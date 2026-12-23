@@ -37,6 +37,9 @@ services:
     image: rabbitmq:3-management
     container_name: tomato-rabbitmq
     restart: unless-stopped
+    environment:
+     RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+     RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -58,10 +61,10 @@ services:
       DB_PASSWORD: tomato
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: guest
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_PORT: ${RABBITMQ_PORT}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
     ports:
       - "8080:8080"
     depends_on:

@@ -19,13 +19,12 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       timeout: 2000ms
-
   rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
-    connection-timeout: 5000
+      host: ${RABBITMQ_HOST:localhost}
+      port: ${RABBITMQ_PORT:5672}
+      username: ${RABBITMQ_USERNAME:tomato}
+      password: ${RABBITMQ_PASSWORD}
+      connection-timeout: 5000
 
   flyway:
     enabled: true
@@ -37,7 +36,12 @@ springdoc:
 app:
   jwt-secret: ${JWT_SECRET}
   webhook-secret: ${WEBHOOK_SECRET}
+
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+
   eval-enabled: ${EVAL_ENABLED:false}
+
   dispatch:
     queue: tomato.dispatch.queue
     exchange: tomato.dispatch.exchange
