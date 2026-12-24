@@ -1,6 +1,7 @@
 package com.tomato.live.dispatch;
 
 import com.tomato.live.location.RiderLocationService;
+
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -34,7 +35,6 @@ public class DispatchService {
     @Transactional
     public void dispatchOrder(long orderId) {
 
-        // Lock the order to prevent concurrent dispatch attempts.
         var order = db.sql("""
                 SELECT o.id, o.status, o.rider_id,
                        r.lat, r.lng
@@ -66,11 +66,24 @@ public class DispatchService {
             return;
         }
 
-        // Do not create another offer while one is pending.
+        // Expire offers whose time limit has passed.
+        db.sql("""
+                UPDATE delivery_offers
+                SET status = 'EXPIRED',
+                    responded_at = NOW()
+                WHERE order_id = :orderId
+                  AND status = 'PENDING'
+                  AND expires_at <= NOW()
+                """)
+                .param("orderId", orderId)
+                .update();
+
+        // Do not create another offer while one is active.
         boolean pendingOffer = Boolean.TRUE.equals(
                 db.sql("""
                         SELECT EXISTS (
-                            SELECT 1 FROM delivery_offers
+                            SELECT 1
+                            FROM delivery_offers
                             WHERE order_id = :orderId
                               AND status = 'PENDING'
                               AND expires_at > NOW()
@@ -82,11 +95,10 @@ public class DispatchService {
         );
 
         if (pendingOffer) {
-            log.info("Order {} already has a pending rider offer", orderId);
+            log.info("Order {} already has an active rider offer", orderId);
             return;
         }
 
-        // Redis GEO returns riders in nearest-first order.
         List<Long> nearbyRiders = riderGeoService.findNearbyRiders(
                 info.latitude(),
                 info.longitude(),
@@ -95,38 +107,102 @@ public class DispatchService {
 
         for (Long riderId : nearbyRiders) {
 
-            // Ignore riders who have not sent a location recently.
             if (!riderLocationService.isRiderOnline(riderId)) {
                 continue;
             }
 
-            // Check capacity and prevent re-offering to the same rider.
-            boolean eligible = Boolean.TRUE.equals(
+            var rider = db.sql("""
+                    SELECT id
+                    FROM riders
+                    WHERE id = :riderId
+                    FOR UPDATE
+                    """)
+                    .param("riderId", riderId)
+                    .query(Long.class)
+                    .optional();
+
+            if (rider.isEmpty()) {
+                continue;
+            }
+
+            // Never send an order again to a rider who declined it.
+            boolean alreadyHandled = Boolean.TRUE.equals(
                     db.sql("""
                             SELECT EXISTS (
                                 SELECT 1
-                                FROM riders r
-                                WHERE r.id = :riderId
-                                  AND r.active_load < r.capacity
-                                  AND NOT EXISTS (
-                                      SELECT 1
-                                      FROM delivery_offers d
-                                      WHERE d.order_id = :orderId
-                                        AND d.rider_id = :riderId
+                                FROM delivery_offers
+                                WHERE order_id = :orderId
+                                  AND rider_id = :riderId
+                                  AND status IN (
+                                      'PENDING',
+                                      'ACCEPTED',
+                                      'DECLINED'
                                   )
                             )
                             """)
-                            .param("riderId", riderId)
                             .param("orderId", orderId)
+                            .param("riderId", riderId)
                             .query(Boolean.class)
                             .single()
             );
 
-            if (!eligible) {
+            if (alreadyHandled) {
                 continue;
             }
 
-            // Create a 30-second offer.
+            Integer pendingCount = db.sql("""
+                    SELECT COUNT(*)
+                    FROM delivery_offers
+                    WHERE rider_id = :riderId
+                      AND status = 'PENDING'
+                      AND expires_at > NOW()
+                    """)
+                    .param("riderId", riderId)
+                    .query(Integer.class)
+                    .single();
+
+            boolean hasCapacity = Boolean.TRUE.equals(
+                    db.sql("""
+                            SELECT EXISTS (
+                                SELECT 1
+                                FROM riders
+                                WHERE id = :riderId
+                                  AND active_load + :pendingCount < capacity
+                            )
+                            """)
+                            .param("riderId", riderId)
+                            .param("pendingCount", pendingCount)
+                            .query(Boolean.class)
+                            .single()
+            );
+
+            if (!hasCapacity) {
+                log.info("Rider {} has reached capacity; skipping order {}",
+                        riderId, orderId);
+                continue;
+            }
+
+            // Only expired offers can be renewed.
+            int updated = db.sql("""
+                    UPDATE delivery_offers
+                    SET status = 'PENDING',
+                        created_at = NOW(),
+                        expires_at = NOW() + INTERVAL '30 seconds',
+                        responded_at = NULL
+                    WHERE order_id = :orderId
+                      AND rider_id = :riderId
+                      AND status = 'EXPIRED'
+                    """)
+                    .param("orderId", orderId)
+                    .param("riderId", riderId)
+                    .update();
+
+            if (updated == 1) {
+                log.info("Delivery offer renewed: order={}, rider={}",
+                        orderId, riderId);
+                return;
+            }
+
             int inserted = db.sql("""
                     INSERT INTO delivery_offers
                         (order_id, rider_id, status, expires_at)
@@ -140,10 +216,8 @@ public class DispatchService {
                     .update();
 
             if (inserted == 1) {
-                log.info(
-                        "Delivery offer created: order={}, rider={}, expires in 30 seconds",
-                        orderId, riderId
-                );
+                log.info("Delivery offer created: order={}, rider={}",
+                        orderId, riderId);
                 return;
             }
         }
