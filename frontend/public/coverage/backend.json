@@ -1,0 +1,163 @@
+﻿{
+    "files":  [
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.RiderGeoService.java",
+                      "total":  18
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.DispatchEventPublisher.java",
+                      "total":  10
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.OfferController.java",
+                      "total":  67
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.OfferRetryJob.java",
+                      "total":  8
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.DispatchService.java",
+                      "total":  89
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.DispatchRequestedEvent.java",
+                      "total":  1
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.dispatch.DispatchMessageConsumer.java",
+                      "total":  12
+                  },
+                  {
+                      "covered":  1,
+                      "percentage":  100,
+                      "file":  "com.tomato.live.common.ApiException.java",
+                      "total":  1
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.common.Errors.java",
+                      "total":  16
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.evaluation.EvalController.java",
+                      "total":  29
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.config.RedisConfig.java",
+                      "total":  9
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.config.RabbitMQConfig.java",
+                      "total":  9
+                  },
+                  {
+                      "covered":  7,
+                      "percentage":  25.93,
+                      "file":  "com.tomato.live.auth.AuthController.java",
+                      "total":  27
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.auth.SecurityConfig.java",
+                      "total":  34
+                  },
+                  {
+                      "covered":  14,
+                      "percentage":  66.67,
+                      "file":  "com.tomato.live.payment.WebhookController.java",
+                      "total":  21
+                  },
+                  {
+                      "covered":  10,
+                      "percentage":  100,
+                      "file":  "com.tomato.live.order.OrderStatus.java",
+                      "total":  10
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.order.RestaurantController.java",
+                      "total":  2
+                  },
+                  {
+                      "covered":  13,
+                      "percentage":  12.04,
+                      "file":  "com.tomato.live.order.OrderController.java",
+                      "total":  108
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.TomatoLiveApplication.java",
+                      "total":  2
+                  },
+                  {
+                      "covered":  0,
+                      "percentage":  0,
+                      "file":  "com.tomato.live.location.RiderLocationController.java",
+                      "total":  19
+                  },
+                  {
+                      "covered":  12,
+                      "percentage":  57.14,
+                      "file":  "com.tomato.live.location.RiderLocationService.java",
+                      "total":  21
+                  }
+              ],
+    "generatedAt":  "2026-12-26T14:35:27.3872233+05:30",
+    "metrics":  {
+                    "branch":  {
+                                   "covered":  65,
+                                   "percentage":  35.14,
+                                   "total":  185
+                               },
+                    "instruction":  {
+                                        "covered":  430,
+                                        "percentage":  18.13,
+                                        "total":  2372
+                                    },
+                    "method":  {
+                                   "covered":  21,
+                                   "percentage":  21.43,
+                                   "total":  98
+                               },
+                    "complexity":  {
+                                       "covered":  50,
+                                       "percentage":  25.64,
+                                       "total":  195
+                                   },
+                    "line":  {
+                                 "covered":  57,
+                                 "percentage":  11.11,
+                                 "total":  513
+                             },
+                    "class":  {
+                                  "covered":  9,
+                                  "percentage":  29.03,
+                                  "total":  31
+                              }
+                }
+}

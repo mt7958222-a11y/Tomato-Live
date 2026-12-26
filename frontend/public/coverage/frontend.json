@@ -1,0 +1,79 @@
+﻿{
+    "files":  [
+                  {
+                      "functions":  100,
+                      "lines":  100,
+                      "branches":  92,
+                      "statements":  100,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\Auth.jsx"
+                  },
+                  {
+                      "functions":  100,
+                      "lines":  100,
+                      "branches":  100,
+                      "statements":  100,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\NewOrder.jsx"
+                  },
+                  {
+                      "functions":  100,
+                      "lines":  94.73,
+                      "branches":  97.91,
+                      "statements":  94.73,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\Orders.jsx"
+                  },
+                  {
+                      "functions":  100,
+                      "lines":  100,
+                      "branches":  80,
+                      "statements":  100,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\TestingDashboard.jsx"
+                  },
+                  {
+                      "functions":  100,
+                      "lines":  100,
+                      "branches":  100,
+                      "statements":  100,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\api.js"
+                  },
+                  {
+                      "functions":  100,
+                      "lines":  100,
+                      "branches":  100,
+                      "statements":  100,
+                      "file":  "C:\\Users\\mt798\\Downloads\\Tomato-Live\\Tomato-Live\\frontend\\src\\main.jsx"
+                  }
+              ],
+    "generatedAt":  "2026-12-26T14:35:27.4248588+05:30",
+    "metrics":  {
+                    "lines":  {
+                                  "total":  304,
+                                  "covered":  302,
+                                  "skipped":  0,
+                                  "pct":  99.34
+                              },
+                    "statements":  {
+                                       "total":  304,
+                                       "covered":  302,
+                                       "skipped":  0,
+                                       "pct":  99.34
+                                   },
+                    "functions":  {
+                                      "total":  24,
+                                      "covered":  24,
+                                      "skipped":  0,
+                                      "pct":  100
+                                  },
+                    "branches":  {
+                                     "total":  141,
+                                     "covered":  131,
+                                     "skipped":  0,
+                                     "pct":  92.9
+                                 },
+                    "branchesTrue":  {
+                                         "total":  0,
+                                         "covered":  0,
+                                         "skipped":  0,
+                                         "pct":  "Unknown"
+                                     }
+                }
+}

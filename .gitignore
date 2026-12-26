@@ -14,3 +14,15 @@ target/
 Thumbs.db
 actors.json
 payment-event.json
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Test and tool artifacts
+coverage/
+
+# Keep generated JSON reports required by the dashboard
+!frontend/public/coverage/
+!frontend/public/coverage/*.json

@@ -12,3 +12,151 @@ article { background:var(--card); border:1px dashed var(--line); padding:14px; m
 h2 { font-size:1.1rem; margin:0 } [role=alert] { color:var(--red) }
 ol { display:flex; padding:0; list-style:none; font-size:.8rem }
 li { flex:1; border-top:4px solid var(--line); padding-top:4px } li.done { border-color:var(--red) }
+/* Testing Dashboard */
+
+.app-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.testing-dashboard {
+  max-width: 1200px;
+}
+
+.dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.dashboard-heading h1 {
+  margin: 4px 0;
+  font-size: 2rem;
+}
+
+.dashboard-eyebrow {
+  color: var(--red);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.dashboard-summary,
+.coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 18px 0 30px;
+}
+
+.dashboard-summary article,
+.coverage-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.dashboard-summary article {
+  display: grid;
+  gap: 8px;
+}
+
+.dashboard-summary strong {
+  font-size: 1.7rem;
+}
+
+.dashboard-summary small,
+.coverage-card small {
+  color: #64746a;
+}
+
+.coverage-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.coverage-card-heading strong {
+  font-size: 1.4rem;
+}
+
+.coverage-track {
+  height: 9px;
+  background: #e5ebe6;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.coverage-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width .4s ease;
+}
+
+.testing-dashboard > h2 {
+  margin: 28px 0 12px;
+  font-size: 1.25rem;
+}
+
+.coverage-table-wrap {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 28px;
+}
+
+.coverage-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.coverage-table th,
+.coverage-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.coverage-table th {
+  background: #edf2ed;
+}
+
+.coverage-table td:first-child {
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+
+.coverage-updated {
+  color: #64746a;
+  font-size: .8rem;
+  line-height: 1.8;
+  margin-top: 24px;
+}
+
+@media (max-width: 600px) {
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-heading h1 {
+    font-size: 1.5rem;
+  }
+
+  header {
+    padding: 12px;
+  }
+
+  .app-navigation {
+    gap: 2px;
+  }
+}
