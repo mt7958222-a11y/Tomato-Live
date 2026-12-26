@@ -2,9 +2,12 @@ package com.tomato.live.dispatch;
 
 import com.tomato.live.common.ApiException;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -58,11 +61,7 @@ public class OfferController {
                 FOR UPDATE
                 """)
                 .param("riderId", riderId)
-                .query((rs, rowNum) -> new RiderInfo(
-                        rs.getLong("id"),
-                        rs.getInt("capacity"),
-                        rs.getInt("active_load")
-                ))
+                .query(riderInfoRowMapper())
                 .optional();
 
         if (rider.isEmpty()) {
@@ -206,6 +205,15 @@ public class OfferController {
         );
     }
 
+    // EXTRACTED ROW MAPPER FOR DIRECT UNIT TESTING
+    static RowMapper<RiderInfo> riderInfoRowMapper() {
+        return (rs, rowNum) -> new RiderInfo(
+                rs.getLong("id"),
+                rs.getInt("capacity"),
+                rs.getInt("active_load")
+        );
+    }
+
     // VALIDATE RIDER IDENTITY
     private long getRiderId(Jwt jwt) {
 
@@ -227,7 +235,7 @@ public class OfferController {
         }
     }
 
-    private record RiderInfo(
+    record RiderInfo(
             long id,
             int capacity,
             int activeLoad

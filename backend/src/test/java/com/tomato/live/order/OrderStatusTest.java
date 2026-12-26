@@ -67,4 +67,14 @@ class OrderStatusTest {
             assertFalse(status.allows(PLACED, "ADMIN"));
         }
     }
+    @Test
+void correctRoleButInvalidCurrentStatus() {
+    assertFalse(ACCEPTED.allows(ACCEPTED, "RESTAURANT"));
+    assertFalse(PLACED.allows(READY, "RESTAURANT"));
+
+    assertFalse(ACCEPTED.allows(PICKED_UP, "RIDER"));
+    assertFalse(READY.allows(DELIVERED, "RIDER"));
+    assertFalse(ACCEPTED.allows(READY, "CUSTOMER"));
+}
+
 }
