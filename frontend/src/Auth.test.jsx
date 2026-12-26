@@ -136,4 +136,52 @@ describe('Auth component', () => {
       expect(onLogin).toHaveBeenCalled()
     })
   })
+it('registers a restaurant with numeric coordinates', async () => {
+  api.mockResolvedValue({ token: makeToken('RESTAURANT') })
+
+  render(<Auth onLogin={onLogin} />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+
+  fireEvent.change(screen.getByLabelText('Name'), {
+    target: { value: 'Test Restaurant' }
+  })
+
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: 'restaurant@test.com' }
+  })
+
+  fireEvent.change(screen.getByLabelText('Password (8 characters or more)'), {
+    target: { value: 'password123' }
+  })
+
+  fireEvent.change(screen.getByLabelText('I am a'), {
+    target: { value: 'RESTAURANT' }
+  })
+
+  fireEvent.change(screen.getByLabelText('Latitude'), {
+    target: { value: '26.847' }
+  })
+
+  fireEvent.change(screen.getByLabelText('Longitude'), {
+    target: { value: '80.9465' }
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+  await waitFor(() => {
+    expect(api).toHaveBeenCalledWith('/auth/register', {
+      body: expect.objectContaining({
+        role: 'RESTAURANT',
+        lat: 26.847,
+        lng: 80.9465
+      })
+    })
+
+    expect(onLogin).toHaveBeenCalledWith({
+      token: makeToken('RESTAURANT'),
+      role: 'RESTAURANT'
+    })
+  })
+})
 })

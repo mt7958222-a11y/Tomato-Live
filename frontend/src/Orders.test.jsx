@@ -223,4 +223,17 @@ describe('Orders component', () => {
 
     expect(api).toHaveBeenCalledTimes(2)
   })
+it('allows an admin to cancel an eligible order', async () => {
+  api.mockResolvedValue([
+    { id: 10, total: 15000, paid: true, status: 'PLACED' }
+  ])
+
+  render(<Orders user={{ token: 'token', role: 'ADMIN' }} />)
+
+  await screen.findByText('Order 10')
+
+  expect(
+    screen.getByRole('button', { name: 'Cancel order' })
+  ).toBeInTheDocument()
+})
 })

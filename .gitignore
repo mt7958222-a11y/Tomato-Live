@@ -26,3 +26,7 @@ coverage/
 # Keep generated JSON reports required by the dashboard
 !frontend/public/coverage/
 !frontend/public/coverage/*.json
+
+# Python artifacts
+__pycache__/
+*.py[cod]

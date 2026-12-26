@@ -100,9 +100,8 @@ describe('TestingDashboard', () => {
   it('displays test suite summaries', async () => {
   render(<TestingDashboard onBack={vi.fn()} />)
 
-  const passedResults = await screen.findAllByText('27 passed')
-
-  expect(passedResults).toHaveLength(2)
+  expect(await screen.findByText('27 passed')).toBeInTheDocument()
+  expect(screen.getByText('40 passed')).toBeInTheDocument()
   expect(screen.getByText('2 active')).toBeInTheDocument()
 })
 
@@ -148,4 +147,91 @@ describe('TestingDashboard', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Network error')
   })
+it('covers missing metrics, missing files and default metric values', async () => {
+  const backend = {
+    generatedAt: '2026-12-26T10:00:00Z',
+    metrics: {
+      instruction: {
+        percentage: 0,
+        covered: null,
+        total: null
+      }
+    }
+  }
+
+  const frontend = {
+    generatedAt: '2026-12-26T10:00:00Z',
+    metrics: {
+      statements: {
+        pct: 0,
+        covered: null,
+        total: null
+      }
+    }
+  }
+
+  vi.stubGlobal('fetch', vi.fn(url =>
+    Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(
+        url.includes('backend.json') ? backend : frontend
+      )
+    })
+  ))
+
+  render(<TestingDashboard onBack={vi.fn()} />)
+
+  expect(await screen.findByText('Testing & Code Coverage')).toBeInTheDocument()
+  expect(screen.getAllByText('0.00%')).toHaveLength(2)
+  expect(screen.getAllByText('- covered / - total')).toHaveLength(2)
+  expect(screen.getAllByText('No file coverage data available.')).toHaveLength(2)
+})
+
+it('covers high, medium and low coverage percentage ranges', async () => {
+  const backend = {
+    ...backendData,
+    metrics: {
+      instruction: { covered: 80, total: 100, percentage: 80 },
+      branch: { covered: 60, total: 100, percentage: 60 },
+      line: { covered: 49, total: 100, percentage: 49 }
+    },
+    files: [
+      {
+        file: 'LowCoverage.java',
+        covered: 49,
+        total: 100,
+        percentage: 49
+      }
+    ]
+  }
+
+  const frontend = {
+    ...frontendData,
+    metrics: {
+      statements: { covered: 80, total: 100, pct: 80 },
+      branches: { covered: 60, total: 100, pct: 60 },
+      functions: { covered: 49, total: 100, pct: 49 },
+      lines: { covered: 120, total: 100, pct: 120 }
+    }
+  }
+
+  vi.stubGlobal('fetch', vi.fn(url =>
+    Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(
+        url.includes('backend.json') ? backend : frontend
+      )
+    })
+  ))
+
+  render(<TestingDashboard onBack={vi.fn()} />)
+
+  expect(await screen.findByText('Testing & Code Coverage')).toBeInTheDocument()
+
+  expect(screen.getAllByText('80.00%').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('60.00%').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('49.00%').length).toBeGreaterThan(0)
+  expect(screen.getByText('120.00%')).toBeInTheDocument()
+  expect(screen.getByText('LowCoverage.java')).toBeInTheDocument()
+})
 })
