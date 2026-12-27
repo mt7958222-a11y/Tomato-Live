@@ -48,8 +48,18 @@ public class OrderController {
     record NewOrder(
             @NotNull Long restaurantId,
             @NotEmpty @Size(max = 50)
-            List<@NotNull @Valid Item> items
-    ) {}
+            List<@NotNull @Valid Item> items,
+            @jakarta.validation.constraints.DecimalMin("-90.0")
+            @jakarta.validation.constraints.DecimalMax("90.0")
+            Double deliveryLatitude,
+            @jakarta.validation.constraints.DecimalMin("-180.0")
+            @jakarta.validation.constraints.DecimalMax("180.0")
+            Double deliveryLongitude
+    ) {
+        NewOrder(Long restaurantId, List<Item> items) {
+            this(restaurantId, items, null, null);
+        }
+    }
 
     record Change(@NotNull OrderStatus status) {}
 
@@ -67,6 +77,14 @@ public class OrderController {
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
                     "Customers only"
+            );
+        }
+
+        if ((order.deliveryLatitude() == null) !=
+                (order.deliveryLongitude() == null)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Delivery latitude and longitude must be provided together"
             );
         }
 
@@ -100,12 +118,21 @@ public class OrderController {
 
         var id = db.sql(
                 "INSERT INTO orders " +
-                "(customer_id, restaurant_id, total, idempotency_key, request_hash) " +
-                "VALUES (?, ?, ?, ?, ?) " +
+                "(customer_id, restaurant_id, total, idempotency_key, request_hash, " +
+                "delivery_latitude, delivery_longitude) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (customer_id, idempotency_key) DO NOTHING " +
                 "RETURNING id"
         )
-        .params(user(jwt), order.restaurantId(), total, key, hash)
+        .params(
+                user(jwt),
+                order.restaurantId(),
+                total,
+                key,
+                hash,
+                order.deliveryLatitude(),
+                order.deliveryLongitude()
+        )
         .query(Long.class)
         .optional();
 

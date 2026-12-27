@@ -150,7 +150,9 @@ class OrderControllerCoverageTest {
                 eq(20L),
                 eq(400L),
                 eq("key-103"),
-                anyString()
+                anyString(),
+                isNull(),
+                isNull()
         );
     }
 
@@ -461,5 +463,59 @@ class OrderControllerCoverageTest {
         verify(eventPublisher, times(1)).publishEvent(
                 any(DispatchRequestedEvent.class)
         );
+    }
+    @Test
+    void orderWithLatitudeButMissingLongitudeIsRejected() {
+        var invalidOrder = new OrderController.NewOrder(
+                20L,
+                List.of(new OrderController.Item("Pizza", 1, 100)),
+                26.85,
+                null
+        );
+
+        assertThrows(
+                ApiException.class,
+                () -> controller.create(jwt("CUSTOMER"), "key-coordinate", invalidOrder)
+        );
+
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void blankIdempotencyKeyIsRejected() {
+        assertThrows(
+                ApiException.class,
+                () -> controller.create(jwt("CUSTOMER"), "   ", request())
+        );
+
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void idempotencyKeyLongerThan200CharactersIsRejected() {
+        String longKey = "k".repeat(201);
+
+        assertThrows(
+                ApiException.class,
+                () -> controller.create(jwt("CUSTOMER"), longKey, request())
+        );
+
+        verifyNoInteractions(db);
+    }
+    @Test
+    void orderWithLongitudeButMissingLatitudeIsRejected() {
+        var invalidOrder = new OrderController.NewOrder(
+                20L,
+                List.of(new OrderController.Item("Pizza", 1, 100)),
+                null,
+                80.95
+        );
+
+        assertThrows(
+                ApiException.class,
+                () -> controller.create(jwt("CUSTOMER"), "key-coordinate-reverse", invalidOrder)
+        );
+
+        verifyNoInteractions(db);
     }
 }

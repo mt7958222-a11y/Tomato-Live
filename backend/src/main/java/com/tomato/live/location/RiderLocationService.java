@@ -2,6 +2,8 @@ package com.tomato.live.location;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.geo.Point;
 import org.springframework.data.redis.connection.RedisGeoCommands;
@@ -22,7 +24,6 @@ public class RiderLocationService {
     }
 
     public void updateLocation(long riderId, double latitude, double longitude) {
-
         if (riderId <= 0) {
             throw new IllegalArgumentException("Invalid rider ID");
         }
@@ -35,18 +36,34 @@ public class RiderLocationService {
             throw new IllegalArgumentException("Invalid longitude");
         }
 
-        // Redis GEO uses longitude first, then latitude.
         redisTemplate.opsForGeo().add(
                 RIDER_GEO_KEY,
                 new Point(longitude, latitude),
                 String.valueOf(riderId)
         );
 
-        // A rider is considered offline if no location arrives for 60 seconds.
         redisTemplate.opsForValue().set(
                 LAST_SEEN_PREFIX + riderId,
                 Instant.now().toString(),
                 OFFLINE_TIMEOUT
+        );
+    }
+
+    public Map<String, Double> getLocation(long riderId) {
+        List<Point> points = redisTemplate.opsForGeo().position(
+                RIDER_GEO_KEY,
+                String.valueOf(riderId)
+        );
+
+        if (points == null || points.isEmpty() || points.get(0) == null) {
+            return null;
+        }
+
+        Point point = points.get(0);
+
+        return Map.of(
+                "longitude", point.getX(),
+                "latitude", point.getY()
         );
     }
 
@@ -57,7 +74,6 @@ public class RiderLocationService {
     }
 
     public void removeRiderLocation(long riderId) {
-
         redisTemplate.opsForGeo().remove(
                 RIDER_GEO_KEY,
                 String.valueOf(riderId)

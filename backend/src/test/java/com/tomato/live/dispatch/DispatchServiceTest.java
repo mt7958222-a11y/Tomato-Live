@@ -404,6 +404,9 @@ class DispatchServiceTest {
         when(renewStatement.param("riderId", 56L))
                 .thenReturn(renewStatement);
 
+        when(renewStatement.param("expirySeconds", 30))
+                .thenReturn(renewStatement);
+
         when(renewStatement.update()).thenReturn(0);
 
         // Insert a new offer.
@@ -419,6 +422,9 @@ class DispatchServiceTest {
         when(insertStatement.param("riderId", 56L))
                 .thenReturn(insertStatement);
 
+        when(insertStatement.param("expirySeconds", 30))
+                .thenReturn(insertStatement);
+
         when(insertStatement.update()).thenReturn(1);
 
         assertDoesNotThrow(() -> service.dispatchOrder(10L));
@@ -426,70 +432,87 @@ class DispatchServiceTest {
         verify(riderLocationService).isRiderOnline(56L);
         verify(db).sql(contains("INSERT INTO delivery_offers"));
     }
-@Test
-void renewsExpiredOfferForEligibleRider() throws Exception {
 
-    mockReadyOrderWithNoActiveOffer();
-    mockEligibleRider(57L);
-    mockRiderCapacity(57L, 0, true);
+    @Test
+    void renewsExpiredOfferForEligibleRider() throws Exception {
 
-    JdbcClient.StatementSpec renewStatement =
-            mock(JdbcClient.StatementSpec.class);
+        mockReadyOrderWithNoActiveOffer();
+        mockEligibleRider(57L);
+        mockRiderCapacity(57L, 0, true);
 
-    when(db.sql(contains("created_at = NOW()")))
-            .thenReturn(renewStatement);
+        JdbcClient.StatementSpec renewStatement =
+                mock(JdbcClient.StatementSpec.class);
 
-    when(renewStatement.param("orderId", 10L))
-            .thenReturn(renewStatement);
+        when(db.sql(contains("created_at = NOW()")))
+                .thenReturn(renewStatement);
 
-    when(renewStatement.param("riderId", 57L))
-            .thenReturn(renewStatement);
+        when(renewStatement.param("orderId", 10L))
+                .thenReturn(renewStatement);
 
-    when(renewStatement.update()).thenReturn(1);
+        when(renewStatement.param("riderId", 57L))
+                .thenReturn(renewStatement);
 
-    assertDoesNotThrow(() -> service.dispatchOrder(10L));
+        when(renewStatement.param("expirySeconds", 30))
+                .thenReturn(renewStatement);
 
-    verify(renewStatement).update();
-    verify(db, never()).sql(contains("INSERT INTO delivery_offers"));
-}
+        when(renewStatement.update()).thenReturn(1);
 
-@Test
-void handlesOfferInsertionConflict() throws Exception {
+        assertDoesNotThrow(() -> service.dispatchOrder(10L));
 
-    mockReadyOrderWithNoActiveOffer();
-    mockEligibleRider(58L);
-    mockRiderCapacity(58L, 0, true);
+        verify(renewStatement).update();
+        verify(db, never()).sql(contains("INSERT INTO delivery_offers"));
+    }
 
-    JdbcClient.StatementSpec renewStatement =
-            mock(JdbcClient.StatementSpec.class);
+    @Test
+    void handlesOfferInsertionConflict() throws Exception {
 
-    when(db.sql(contains("created_at = NOW()")))
-            .thenReturn(renewStatement);
+        mockReadyOrderWithNoActiveOffer();
+        mockEligibleRider(58L);
+        mockRiderCapacity(58L, 0, true);
 
-    when(renewStatement.param("orderId", 10L))
-            .thenReturn(renewStatement);
+        JdbcClient.StatementSpec renewStatement =
+                mock(JdbcClient.StatementSpec.class);
 
-    when(renewStatement.param("riderId", 58L))
-            .thenReturn(renewStatement);
+        when(db.sql(contains("created_at = NOW()")))
+                .thenReturn(renewStatement);
 
-    when(renewStatement.update()).thenReturn(0);
+        when(renewStatement.param("orderId", 10L))
+                .thenReturn(renewStatement);
 
-    JdbcClient.StatementSpec insertStatement =
-            mock(JdbcClient.StatementSpec.class);
+        when(renewStatement.param("riderId", 58L))
+                .thenReturn(renewStatement);
 
-    when(db.sql(contains("INSERT INTO delivery_offers")))
-            .thenReturn(insertStatement);
+        when(renewStatement.param("expirySeconds", 30))
+                .thenReturn(renewStatement);
 
-    when(insertStatement.param("orderId", 10L))
-            .thenReturn(insertStatement);
+        when(renewStatement.update()).thenReturn(0);
 
-    when(insertStatement.param("riderId", 58L))
-            .thenReturn(insertStatement);
+        JdbcClient.StatementSpec insertStatement =
+                mock(JdbcClient.StatementSpec.class);
 
-    when(insertStatement.update()).thenReturn(0);
+        when(db.sql(contains("INSERT INTO delivery_offers")))
+                .thenReturn(insertStatement);
 
-    assertDoesNotThrow(() -> service.dispatchOrder(10L));
+        when(insertStatement.param("orderId", 10L))
+                .thenReturn(insertStatement);
 
-    verify(insertStatement).update();
+        when(insertStatement.param("riderId", 58L))
+                .thenReturn(insertStatement);
+
+        when(insertStatement.param("expirySeconds", 30))
+                .thenReturn(insertStatement);
+
+        when(insertStatement.update()).thenReturn(0);
+
+        assertDoesNotThrow(() -> service.dispatchOrder(10L));
+
+        verify(insertStatement).update();
+    }
+    @Test
+void rejectsNonPositiveOfferExpiry() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+            IllegalArgumentException.class,
+            () -> new DispatchService(null, null, null, 0)
+    );
 }
 }

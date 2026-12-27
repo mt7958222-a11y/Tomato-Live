@@ -156,6 +156,42 @@ class RiderLocationServiceTest {
     }
 
     @Test
+    void getLocationReturnsNullWhenRedisReturnsNull() {
+        when(redis.opsForGeo()).thenReturn(geoOperations);
+        when(geoOperations.position("riders:locations", "10")).thenReturn(null);
+        assertNull(service.getLocation(10));
+    }
+
+    @Test
+    void getLocationReturnsNullWhenRedisReturnsEmptyList() {
+        when(redis.opsForGeo()).thenReturn(geoOperations);
+        when(geoOperations.position("riders:locations", "10"))
+                .thenReturn(java.util.Collections.emptyList());
+        assertNull(service.getLocation(10));
+    }
+
+    @Test
+    void getLocationReturnsNullWhenFirstPositionIsNull() {
+        when(redis.opsForGeo()).thenReturn(geoOperations);
+        when(geoOperations.position("riders:locations", "10"))
+                .thenReturn(java.util.Arrays.asList((Point) null));
+        assertNull(service.getLocation(10));
+    }
+
+    @Test
+    void getLocationReturnsCoordinatesWhenPositionExists() {
+        when(redis.opsForGeo()).thenReturn(geoOperations);
+        when(geoOperations.position("riders:locations", "10"))
+                .thenReturn(java.util.List.of(new Point(80.94, 26.84)));
+
+        var result = service.getLocation(10);
+
+        assertNotNull(result);
+        assertEquals(80.94, result.get("longitude"), 0.000001);
+        assertEquals(26.84, result.get("latitude"), 0.000001);
+    }
+
+    @Test
     void detectsOnlineRider() {
         when(redis.hasKey("rider:last-seen:10")).thenReturn(true);
 

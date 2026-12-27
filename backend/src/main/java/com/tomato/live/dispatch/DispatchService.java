@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,15 +23,35 @@ public class DispatchService {
     private final JdbcClient db;
     private final RiderGeoService riderGeoService;
     private final RiderLocationService riderLocationService;
+    private final int offerExpirySeconds;
 
+    // Preserves compatibility with existing unit tests.
     public DispatchService(
             JdbcClient db,
             RiderGeoService riderGeoService,
             RiderLocationService riderLocationService
     ) {
+        this(db, riderGeoService, riderLocationService, 30);
+    }
+
+    @Autowired
+    public DispatchService(
+            JdbcClient db,
+            RiderGeoService riderGeoService,
+            RiderLocationService riderLocationService,
+            @Value("${app.dispatch.offer-expiry-seconds:30}")
+            int offerExpirySeconds
+    ) {
+        if (offerExpirySeconds <= 0) {
+            throw new IllegalArgumentException(
+                    "Offer expiry must be greater than zero"
+            );
+        }
+
         this.db = db;
         this.riderGeoService = riderGeoService;
         this.riderLocationService = riderLocationService;
+        this.offerExpirySeconds = offerExpirySeconds;
     }
 
     @Transactional
@@ -61,8 +83,12 @@ public class DispatchService {
         OrderInfo info = order.get();
 
         if (!"READY".equals(info.status()) || info.riderId() != null) {
-            log.info("Dispatch skipped for order {}: status={}, rider={}",
-                    orderId, info.status(), info.riderId());
+            log.info(
+                    "Dispatch skipped for order {}: status={}, rider={}",
+                    orderId,
+                    info.status(),
+                    info.riderId()
+            );
             return;
         }
 
@@ -95,7 +121,10 @@ public class DispatchService {
         );
 
         if (pendingOffer) {
-            log.info("Order {} already has an active rider offer", orderId);
+            log.info(
+                    "Order {} already has an active rider offer",
+                    orderId
+            );
             return;
         }
 
@@ -177,52 +206,68 @@ public class DispatchService {
             );
 
             if (!hasCapacity) {
-                log.info("Rider {} has reached capacity; skipping order {}",
-                        riderId, orderId);
+                log.info(
+                        "Rider {} has reached capacity; skipping order {}",
+                        riderId,
+                        orderId
+                );
                 continue;
             }
 
-            // Only expired offers can be renewed.
+            // Renew an expired offer using configured expiry.
             int updated = db.sql("""
                     UPDATE delivery_offers
                     SET status = 'PENDING',
                         created_at = NOW(),
-                        expires_at = NOW() + INTERVAL '30 seconds',
+                        expires_at = NOW()
+                            + (:expirySeconds * INTERVAL '1 second'),
                         responded_at = NULL
                     WHERE order_id = :orderId
                       AND rider_id = :riderId
                       AND status = 'EXPIRED'
                     """)
+                    .param("expirySeconds", offerExpirySeconds)
                     .param("orderId", orderId)
                     .param("riderId", riderId)
                     .update();
 
             if (updated == 1) {
-                log.info("Delivery offer renewed: order={}, rider={}",
-                        orderId, riderId);
+                log.info(
+                        "Delivery offer renewed: order={}, rider={}",
+                        orderId,
+                        riderId
+                );
                 return;
             }
 
+            // Create a new offer using configured expiry.
             int inserted = db.sql("""
                     INSERT INTO delivery_offers
                         (order_id, rider_id, status, expires_at)
                     VALUES
                         (:orderId, :riderId, 'PENDING',
-                         NOW() + INTERVAL '30 seconds')
+                         NOW() + (:expirySeconds * INTERVAL '1 second'))
                     ON CONFLICT (order_id, rider_id) DO NOTHING
                     """)
                     .param("orderId", orderId)
                     .param("riderId", riderId)
+                    .param("expirySeconds", offerExpirySeconds)
                     .update();
 
             if (inserted == 1) {
-                log.info("Delivery offer created: order={}, rider={}",
-                        orderId, riderId);
+                log.info(
+                        "Delivery offer created: order={}, rider={}",
+                        orderId,
+                        riderId
+                );
                 return;
             }
         }
 
-        log.warn("No eligible nearby riders found for order {}", orderId);
+        log.warn(
+                "No eligible nearby riders found for order {}",
+                orderId
+        );
     }
 
     private record OrderInfo(
