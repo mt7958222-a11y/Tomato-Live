@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.http.HttpStatus;
@@ -166,8 +167,12 @@ public class TrackingController {
         SseEmitter emitter = new SseEmitter(0L);
         AtomicReference<ScheduledFuture<?>> scheduled =
                 new AtomicReference<>();
+        AtomicBoolean stopped = new AtomicBoolean(false);
 
+        // Also handles completion/error occurring before scheduleAtFixedRate
+        // returns and the ScheduledFuture is stored in the reference.
         Runnable stop = () -> {
+            stopped.set(true);
             ScheduledFuture<?> task = scheduled.get();
             if (task != null) {
                 task.cancel(false);
@@ -179,6 +184,9 @@ public class TrackingController {
         emitter.onError(error -> stop.run());
 
         ScheduledFuture<?> task = STREAM_EXECUTOR.scheduleAtFixedRate(() -> {
+            if (stopped.get()) {
+                return;
+            }
             try {
                 Map<String, Object> update = tracking(jwt, id);
                 emitter.send(SseEmitter.event()
@@ -197,6 +205,9 @@ public class TrackingController {
         }, 0, 2, TimeUnit.SECONDS);
 
         scheduled.set(task);
+        if (stopped.get()) {
+            task.cancel(false);
+        }
         return emitter;
     }
     static double haversineKm(

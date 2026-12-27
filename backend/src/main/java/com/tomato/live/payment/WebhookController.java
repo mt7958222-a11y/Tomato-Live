@@ -31,13 +31,31 @@ public class WebhookController {
     if (!MessageDigest.isEqual(mac.doFinal(raw), HexFormat.of().parseHex(m.group(2)))) throw bad("Invalid signature");
     if (Math.abs(Instant.now().getEpochSecond() - Long.parseLong(m.group(1))) > 300) throw bad("Stale timestamp");
     JsonNode e = json.readTree(raw);
-    if (e.path("id").asText().isBlank() || !e.path("type").asText().equals("payment.succeeded")) throw bad("Unsupported event");
-    if (db.sql("insert into webhook_events(event_id) values(?) on conflict do nothing").param(e.path("id").asText()).update() == 0)
+    if (e == null || !e.isObject()) throw bad("Invalid event payload");
+    JsonNode eventId = e.path("id");
+    JsonNode eventType = e.path("type");
+    JsonNode data = e.path("data");
+    if (!eventId.isTextual() || eventId.asText().isBlank()
+        || !eventType.isTextual() || !eventType.asText().equals("payment.succeeded")) {
+      throw bad("Unsupported event");
+    }
+    JsonNode orderIdNode = data.path("order_id");
+    JsonNode amountNode = data.path("amount");
+   if (!data.isObject()
+    || !orderIdNode.isIntegralNumber()
+    || !orderIdNode.canConvertToLong()
+    || orderIdNode.asLong() <= 0
+    || !amountNode.isIntegralNumber()
+    || amountNode.decimalValue().signum() < 0) {
+  throw bad("Invalid payment data");
+}
+    long orderId = orderIdNode.asLong();
+    if (db.sql("insert into webhook_events(event_id) values(?) on conflict do nothing").param(eventId.asText()).update() == 0)
       return Map.of("received", true, "duplicate", true);
-    var total = db.sql("select total from orders where id=? for update").param(e.at("/data/order_id").asLong())
+    var total = db.sql("select total from orders where id=? for update").param(orderId)
       .query(Long.class).optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
-    if (e.at("/data/amount").decimalValue().compareTo(java.math.BigDecimal.valueOf(total)) != 0) throw bad("Amount mismatch");
-    db.sql("update orders set paid=true where id=?").param(e.at("/data/order_id").asLong()).update();
+    if (amountNode.decimalValue().compareTo(java.math.BigDecimal.valueOf(total)) != 0) throw bad("Amount mismatch");
+    db.sql("update orders set paid=true where id=?").param(orderId).update();
     return Map.of("received", true, "duplicate", false);
   }
   private static ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, message); }

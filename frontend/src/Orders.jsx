@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import NewOrder from './NewOrder.jsx'
+import SupportAssistant from './SupportAssistant.jsx'
 
 const STEPS = ['PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED']
 const LABEL = {
@@ -167,6 +168,7 @@ export default function Orders({ user: { token, role, id } }) {
 
     <section>
       <h1>Orders</h1>
+      {role === 'CUSTOMER' && orders && <SupportAssistant token={token} orders={orders} />}
 
       {role === 'RIDER' && gpsMessage && <p aria-live="polite">{gpsMessage}</p>}
       {error && <p role="alert">{error}</p>}

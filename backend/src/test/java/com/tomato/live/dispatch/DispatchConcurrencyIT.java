@@ -195,6 +195,35 @@ class DispatchConcurrencyIT {
                     .query(Long.class)
                     .single();
 
+            Long uniquelyAssignedRiders = db.sql("""
+                    SELECT COUNT(DISTINCT d.rider_id)
+                    FROM delivery_offers d
+                    JOIN orders o ON o.id = d.order_id
+                    WHERE o.idempotency_key LIKE :prefix
+                      AND d.status = 'PENDING'
+                      AND d.expires_at > NOW()
+                    """)
+                    .param("prefix", prefix + "%")
+                    .query(Long.class)
+                    .single();
+
+            Long ordersWithoutExactlyOneActiveOffer = db.sql("""
+                    SELECT COUNT(*)
+                    FROM orders o
+                    LEFT JOIN delivery_offers d
+                      ON d.order_id = o.id
+                     AND d.status = 'PENDING'
+                     AND d.expires_at > NOW()
+                    WHERE o.idempotency_key LIKE :prefix
+                    GROUP BY o.id
+                    HAVING COUNT(d.id) <> 1
+                    """)
+                    .param("prefix", prefix + "%")
+                    .query(Long.class)
+                    .list()
+                    .stream()
+                    .count();
+
             Long capacityViolations = db.sql("""
                     SELECT COUNT(*)
                     FROM riders r
@@ -238,6 +267,13 @@ class DispatchConcurrencyIT {
                             + ordersWithMultipleActiveOffers
             );
             System.out.println(
+                    "Distinct riders assigned: " + uniquelyAssignedRiders
+            );
+            System.out.println(
+                    "Orders without exactly one active offer: "
+                            + ordersWithoutExactlyOneActiveOffer
+            );
+            System.out.println(
                     "Rider capacity violations: " + capacityViolations
             );
             System.out.println(
@@ -255,6 +291,22 @@ class DispatchConcurrencyIT {
             assertEquals(
                     0, ordersWithMultipleActiveOffers,
                     "An order must not have duplicate active offers"
+            );
+
+            assertEquals(
+                    0, ordersWithoutExactlyOneActiveOffer,
+                    "Every READY order must have exactly one active offer"
+            );
+
+            assertTrue(
+                    uniquelyAssignedRiders >= 100,
+                    "Capacity 3 requires at least 100 distinct riders for 300 orders"
+            );
+
+            assertTrue(
+                    elapsedMs <= TimeUnit.MINUTES.toMillis(2),
+                    "300 orders must be dispatched within two minutes; elapsed="
+                            + elapsedMs + " ms"
             );
 
             assertEquals(

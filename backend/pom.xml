@@ -101,6 +101,21 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
     </plugin>
 
+    <!-- Run *IT integration tests (including the 100-rider / 300-order dispatch test) during verify. -->
+    <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.2.5</version>
+        <executions>
+            <execution>
+                <goals>
+                    <goal>integration-test</goal>
+                    <goal>verify</goal>
+                </goals>
+            </execution>
+        </executions>
+    </plugin>
+
     <!-- JaCoCo Code Coverage -->
     <plugin>
         <groupId>org.jacoco</groupId>

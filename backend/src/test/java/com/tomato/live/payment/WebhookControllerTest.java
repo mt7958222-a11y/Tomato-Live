@@ -253,4 +253,48 @@ void processesSuccessfulPayment() throws Exception {
 
         verifyNoInteractions(db);
     }
+
+    @Test
+    void rejectsBlankEventId() throws Exception {
+        byte[] body = """
+                {"id":"  ","type":"payment.succeeded","data":{"order_id":123,"amount":12000}}
+                """.getBytes(StandardCharsets.UTF_8);
+        assertThrows(ApiException.class, () -> controller.receive(currentSignature(body), body));
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void rejectsMissingPaymentData() throws Exception {
+        byte[] body = """
+                {"id":"event_missing_data","type":"payment.succeeded","data":{"order_id":123}}
+                """.getBytes(StandardCharsets.UTF_8);
+        assertThrows(ApiException.class, () -> controller.receive(currentSignature(body), body));
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void rejectsNonPositiveOrderId() throws Exception {
+        byte[] body = validBody("event_bad_order", 0, ORDER_TOTAL);
+        assertThrows(ApiException.class, () -> controller.receive(currentSignature(body), body));
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void rejectsNonNumericAmount() throws Exception {
+        byte[] body = """
+                {"id":"event_string_amount","type":"payment.succeeded","data":{"order_id":123,"amount":"12000"}}
+                """.getBytes(StandardCharsets.UTF_8);
+        assertThrows(ApiException.class, () -> controller.receive(currentSignature(body), body));
+        verifyNoInteractions(db);
+    }
+
+    @Test
+    void rejectsTamperedBodyEvenWhenSignatureWasForOriginalBody() throws Exception {
+        byte[] original = validBody("event_tamper", ORDER_ID, ORDER_TOTAL);
+        byte[] tampered = validBody("event_tamper", ORDER_ID, 1);
+        String header = currentSignature(original);
+        assertThrows(ApiException.class, () -> controller.receive(header, tampered));
+        verifyNoInteractions(db);
+    }
+
 }
