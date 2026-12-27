@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://tomato-live-6sui.onrender.com/api/:path*"
+    }
+  ]
+}
