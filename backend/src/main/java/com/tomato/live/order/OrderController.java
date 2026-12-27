@@ -189,7 +189,7 @@ public class OrderController {
         };
 
         return db.sql(
-                "SELECT id, status, total, paid " +
+                "SELECT id, status, total, paid, rider_id " +
                 "FROM orders WHERE " + where +
                 " ORDER BY id DESC LIMIT 50"
         )

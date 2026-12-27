@@ -14,7 +14,7 @@ export default function Auth({ onLogin }) {
       const body = isNew ? { ...f, lat: f.lat ? +f.lat : null, lng: f.lng ? +f.lng : null } : { email: f.email, password: f.password }
       const { token } = await api(isNew ? '/auth/register' : '/auth/login', { body })
       const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-      onLogin({ token, role: claims.role })
+      onLogin({ token, role: claims.role, ...(claims.sub != null ? { id: Number(claims.sub) } : {}) })
     } catch (err) { setError(err.message) }
   }
 

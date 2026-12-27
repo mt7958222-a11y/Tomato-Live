@@ -5,8 +5,16 @@ import com.tomato.live.location.RiderLocationService;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.io.IOException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,6 +27,13 @@ public class TrackingController {
     private static final double EARTH_RADIUS_KM = 6371.0;
     private static final double ROAD_DISTANCE_FACTOR = 1.3;
     private static final double ASSUMED_SPEED_KMH = 20.0;
+
+    private static final ScheduledExecutorService STREAM_EXECUTOR =
+            Executors.newScheduledThreadPool(4, runnable -> {
+                Thread thread = new Thread(runnable, "tracking-stream");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final JdbcClient db;
     private final RiderLocationService locations;
@@ -137,6 +152,53 @@ public class TrackingController {
         return response;
     }
 
+
+    // Live tracking stream: sends fresh rider location and ETA every 2 seconds.
+    @GetMapping(value = "/{id}/tracking/stream",
+            produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter trackingStream(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        // Validate ownership before opening the stream.
+        tracking(jwt, id);
+
+        SseEmitter emitter = new SseEmitter(0L);
+        AtomicReference<ScheduledFuture<?>> scheduled =
+                new AtomicReference<>();
+
+        Runnable stop = () -> {
+            ScheduledFuture<?> task = scheduled.get();
+            if (task != null) {
+                task.cancel(false);
+            }
+        };
+
+        emitter.onCompletion(stop);
+        emitter.onTimeout(stop);
+        emitter.onError(error -> stop.run());
+
+        ScheduledFuture<?> task = STREAM_EXECUTOR.scheduleAtFixedRate(() -> {
+            try {
+                Map<String, Object> update = tracking(jwt, id);
+                emitter.send(SseEmitter.event()
+                        .name("tracking")
+                        .data(update));
+
+                if ("DELIVERED".equals(update.get("status")) ||
+                        "CANCELLED".equals(update.get("status"))) {
+                    emitter.complete();
+                    stop.run();
+                }
+            } catch (IOException | RuntimeException exception) {
+                emitter.completeWithError(exception);
+                stop.run();
+            }
+        }, 0, 2, TimeUnit.SECONDS);
+
+        scheduled.set(task);
+        return emitter;
+    }
     static double haversineKm(
             double lat1,
             double lon1,
