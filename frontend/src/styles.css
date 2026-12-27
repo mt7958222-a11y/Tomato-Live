@@ -160,3 +160,43 @@ li { flex:1; border-top:4px solid var(--line); padding-top:4px } li.done { borde
     gap: 2px;
   }
 }
+
+.notifications-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0 20px;
+}
+
+.notifications-panel h2 {
+  margin-bottom: 10px;
+}
+
+.notifications-panel h2 span {
+  font-size: .8rem;
+  color: var(--red);
+}
+
+.notification-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+}
+
+.notification-item.read {
+  opacity: .65;
+}
+
+.notification-item button {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.admin-dashboard {
+  max-width: 1200px;
+}
